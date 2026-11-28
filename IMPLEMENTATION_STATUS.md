@@ -15,7 +15,7 @@
 - Local type checks, API unit tests and Next.js production build for this phase.
 - Isolated Hostinger foundation smoke stack deployed from GitHub to `/docker/modfoundry-foundation`; PostgreSQL, Redis, API and web are healthy. On the VPS, localhost port 32122 returned HTTP 200 for the web, API health and seeded compatibility profile endpoints; existing preview on port 32121 also returned HTTP 200. Registration remains disabled and the foundation is not publicly exposed.
 - Java 1.21.1 Fabric candidate source inspection for saved item/block drafts, including Java entrypoint, metadata, localization, models, blockstate and block loot table. Responses are tenant-scoped and labeled untested. Unit, type and production web build checks pass locally. This change has not yet been deployed to the VPS.
-- Trusted item and block Gradle fixture emitter and a pull-request smoke workflow are proposed. The workflow must pass before any claim that generated source compiles; it does not run customer code or publish artifacts.
+- Trusted item and block Gradle fixture emitter and pull-request smoke workflow passed on GitHub Actions run 46142701333. Both JARs contained the expected entrypoint and Fabric metadata. The workflow does not run customer code or publish artifacts; in-game behavior is untested.
 
 ## Incomplete
 

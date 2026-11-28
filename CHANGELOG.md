@@ -4,6 +4,7 @@
 
 - Added tenant-scoped Java 1.21.1 Fabric item/block source inspection from saved drafts, with placeholder assets and explicit untested status; no JAR build is offered.
 - Added a dedicated pull-request Gradle smoke workflow that generates two trusted Java 1.21.1 Fabric fixtures and inspects the resulting mod JARs.
+- The first trusted Fabric item and block CI builds passed; the compatibility profile remains a candidate pending in-game testing and a customer-safe build service.
 - Deployed and smoke tested the isolated foundation stack on Hostinger: web, API, PostgreSQL, Redis, migration and catalog seed. Kept registration off and the web bound to localhost.
 - Fixed Compose build contexts, packaged pnpm in runtime images so private services do not download at startup, and attached the web service to an edge bridge for localhost port publishing.
 
