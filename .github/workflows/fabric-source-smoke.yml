@@ -1,0 +1,55 @@
+name: Fabric 1.21.1 source smoke build
+
+on:
+  pull_request:
+    paths:
+      - 'apps/api/src/projects/**'
+      - 'scripts/emit-fabric-fixture.ts'
+      - '.github/workflows/fabric-source-smoke.yml'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - run: pnpm install --frozen-lockfile
+      - name: Emit trusted item and block fixtures
+        run: pnpm --filter @modfoundry/api exec node --import tsx ../../scripts/emit-fabric-fixture.ts "$RUNNER_TEMP/modfoundry-fixtures"
+      - name: Build item fixture
+        run: gradle -p "$RUNNER_TEMP/modfoundry-fixtures/item" --no-daemon --console plain build
+      - name: Build block fixture
+        run: gradle -p "$RUNNER_TEMP/modfoundry-fixtures/block" --no-daemon --console plain build
+      - name: Inspect resulting mod JARs
+        run: |
+          python - <<'PY'
+          import glob, os, zipfile
+          root = os.environ['RUNNER_TEMP'] + '/modfoundry-fixtures'
+          for kind in ('item', 'block'):
+              jars = [p for p in glob.glob(f'{root}/{kind}/build/libs/*.jar') if not p.endswith('-sources.jar') and not p.endswith('-dev.jar')]
+              assert len(jars) == 1, (kind, jars)
+              with zipfile.ZipFile(jars[0]) as jar:
+                  assert 'fabric.mod.json' in jar.namelist()
+                  assert 'com/modfoundry/generated/ModFoundryMod.class' in jar.namelist()
+              print(f'{kind}: compiled mod JAR contains entrypoint and metadata')
+          PY
