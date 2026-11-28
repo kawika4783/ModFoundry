@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a tenant-scoped, document-version-matched Java 1.21.1 Fabric source project ZIP with pinned Gradle files and explicit untested status. JAR build remains disabled.
 - Added tenant-scoped Java 1.21.1 Fabric item/block source inspection from saved drafts, with placeholder assets and explicit untested status; no JAR build is offered.
 - Added a dedicated pull-request Gradle smoke workflow that generates two trusted Java 1.21.1 Fabric fixtures and inspects the resulting mod JARs.
 - The first trusted Fabric item and block CI builds passed; the compatibility profile remains a candidate pending in-game testing and a customer-safe build service.

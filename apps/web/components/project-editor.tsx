@@ -15,6 +15,7 @@ export function ProjectEditor({ id }: { id: string }) {
   const [tick, setTick] = useState(0);
   const [source, setSource] = useState<SourcePreview | null>(null);
   const [selectedFile, setSelectedFile] = useState('');
+  const [downloading, setDownloading] = useState(false);
   const saving = useRef(false);
   const lastSaved = useRef('');
   const version = useRef(1);
@@ -64,6 +65,26 @@ export function ProjectEditor({ id }: { id: string }) {
       setSelectedFile(Object.keys(result.files)[0]);
     } catch (problem) { setError(problem instanceof Error ? problem.message : 'Unable to generate source'); }
   };
+  const downloadSource = async () => {
+    if (!source || serialized !== lastSaved.current || source.documentVersion !== version.current) {
+      setError('Save changes and inspect the latest source before downloading');
+      return;
+    }
+    setDownloading(true); setError('');
+    try {
+      const response = await fetch(`/api/v1/projects/${id}/targets/${target.id}/source.zip?documentVersion=${source.documentVersion}`, { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw new Error(typeof problem.message === 'string' ? problem.message : 'Source download failed');
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = window.document.createElement('a');
+      anchor.href = url; anchor.download = `${source.modId}-MC1.21.1-Fabric-source.zip`;
+      window.document.body.append(anchor); anchor.click(); anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (problem) { setError(problem instanceof Error ? problem.message : 'Source download failed'); }
+    finally { setDownloading(false); }
+  };
   return <main className="portal">
     <header className="portalHeader"><Link href="/" className="portalBrand">▧ ModFoundry</Link><Link href="/dashboard">← Projects</Link><span>{status}</span></header>
     <div className="portalBody editorPage">
@@ -80,7 +101,7 @@ export function ProjectEditor({ id }: { id: string }) {
         <p className="compatNote">Changes save automatically. Generated source is for inspection; compilation and in-game testing are not available for this candidate profile.</p>
         <button type="button" className="portalButton" disabled={saving.current || serialized !== lastSaved.current} onClick={() => void inspectSource()}>Inspect generated source</button>
       </section><section className="creationCard previewCard"><h2>Draft summary</h2><div className="draftPreview"><div className="draftMark">▧</div><strong>{document.displayName || 'Unnamed'}</strong><code>{source?.modId ?? 'project'}:{document.identifier}</code><span>{document.kind.toUpperCase()}</span></div><p className="compatNote">Generated models use vanilla placeholder textures. No custom texture or in-game preview is available yet.</p></section></div>
-      {source && <section className="creationCard sourcePanel" aria-label="Generated source"><h2>Generated source · untested</h2>{source.diagnostics.map(message => <p className="compatNote" key={message}>{message}</p>)}<label>File<select value={selectedFile} onChange={event => setSelectedFile(event.target.value)}>{Object.keys(source.files).map(path => <option key={path} value={path}>{path}</option>)}</select></label><pre><code>{source.files[selectedFile]}</code></pre></section>}
+      {source && <section className="creationCard sourcePanel" aria-label="Generated source"><h2>Generated source · untested</h2>{source.diagnostics.map(message => <p className="compatNote" key={message}>{message}</p>)}<button type="button" className="portalButton" disabled={downloading || saving.current || serialized !== lastSaved.current || source.documentVersion !== version.current} onClick={() => void downloadSource()}>{downloading ? 'Preparing ZIP…' : 'Download source ZIP'}</button><p className="compatNote">Contains a pinned Gradle project. Requires JDK 21 and Gradle 8.9 to build locally; no compiled JAR is included.</p><label>File<select value={selectedFile} onChange={event => setSelectedFile(event.target.value)}>{Object.keys(source.files).map(path => <option key={path} value={path}>{path}</option>)}</select></label><pre><code>{source.files[selectedFile]}</code></pre></section>}
     </div>
   </main>;
 }

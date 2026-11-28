@@ -19,7 +19,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       redirect: 'manual', cache: 'no-store',
     });
     const responseHeaders = new Headers();
-    for (const name of ['content-type', 'cache-control']) {
+    for (const name of ['content-type', 'cache-control', 'content-disposition']) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }

@@ -5,6 +5,8 @@ import { Identity } from '../auth/auth.service';
 import { PrismaService } from '../database/prisma.service';
 import { parseDocument } from './document';
 import { generateFabric1211Source } from './fabric-1211-source';
+import { fabric1211GradleFiles } from './fabric-1211-gradle';
+import { zipGeneratedFiles } from './zip';
 export { parseDocument } from './document';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -79,6 +81,17 @@ export class ProjectsService {
     if (!target) throw new NotFoundException();
     const profile = await this.prisma.compatibilityProfile.findUniqueOrThrow({ where: { id: target.profileId } });
     return { documentVersion: target.documentVersion, ...generateFabric1211Source(profile, project.slug, target.document) };
+  }
+
+  async sourceArchive(identity: Identity, projectId: string, targetId: string, expectedVersion: number) {
+    const source = await this.source(identity, projectId, targetId);
+    if (!Number.isInteger(expectedVersion) || source.documentVersion !== expectedVersion) throw new ConflictException('Document changed; inspect the latest source before downloading');
+    const files = {
+      ...source.files,
+      ...fabric1211GradleFiles,
+      'README.txt': 'ModFoundry generated source — untested customer project.\nMinecraft Java 1.21.1 / Fabric Loader 0.16.14 / JDK 21 / Gradle 8.9.\nInstall Gradle 8.9 and JDK 21, then run gradle build.\nThe archive has no Gradle wrapper or compiled JAR. Verify the mod in an appropriate Minecraft environment before distribution.\n',
+    };
+    return { filename: `${source.modId}-MC1.21.1-Fabric-source.zip`, bytes: zipGeneratedFiles(files) };
   }
 
   async rename(identity: Identity, id: string, body: Record<string, unknown>) {

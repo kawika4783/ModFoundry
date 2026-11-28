@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { generateFabric1211Source } from './fabric-1211-source';
 import { ProjectsService } from './projects.service';
 
@@ -35,5 +35,16 @@ describe('Java 1.21.1 Fabric source preview', () => {
     await expect(service.source(owner, projectId, targetId)).rejects.toThrow(NotFoundException);
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: projectId, tenantId: 'tenant-a', status: { not: 'DELETED' } } }));
     expect(findProfile).not.toHaveBeenCalled();
+    await expect(service.sourceArchive(owner, projectId, targetId, 1)).rejects.toThrow(NotFoundException);
+  });
+
+  it('exports a version-matched Gradle project and rejects a stale download', async () => {
+    const document = { kind: 'item', identifier: 'lamp', displayName: 'Lamp', stackSize: 1 };
+    const service = new ProjectsService({ project: { findFirst: vi.fn().mockResolvedValue({ id: projectId, slug: 'lamp-abcdef12', targets: [{ id: targetId, profileId: 'profile', documentVersion: 3, document }] }) }, compatibilityProfile: { findUniqueOrThrow: vi.fn().mockResolvedValue(profile) } } as never);
+    await expect(service.sourceArchive(owner, projectId, targetId, 2)).rejects.toThrow(ConflictException);
+    const archive = await service.sourceArchive(owner, projectId, targetId, 3);
+    expect(archive.filename).toBe('mf_lamp_abcdef12-MC1.21.1-Fabric-source.zip');
+    expect(archive.bytes.includes(Buffer.from('fabric-loom'))).toBe(true);
+    expect(archive.bytes.includes(Buffer.from('fabric.mod.json'))).toBe(true);
   });
 });

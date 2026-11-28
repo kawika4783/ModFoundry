@@ -8,7 +8,7 @@
 | Bedrock stable release to be selected before Phase 4 | Resource and behavior packs, combined add-on | Pin manifest version, per-file format, engine minimum and optional Script API | MCPACK/MCADDON and authorized import | Planned, unavailable |
 | Other releases, snapshots and previews | Per target | Per target | Explicitly allowlisted after testing | Unsupported by default |
 
-The Java 1.21.1 Fabric candidate now has an inspectable, deterministic item/block source adapter with namespace isolation and basic JSON resources. It uses vanilla placeholder textures. This does not change the candidate compatibility status or `compilation:false`; customer compilation and installable artifact downloads are not available.
+The Java 1.21.1 Fabric candidate now has an inspectable, deterministic item/block source adapter with namespace isolation and basic JSON resources. A saved, tenant-owned draft can also be downloaded as a version-matched Gradle source ZIP; users need JDK 21 and Gradle 8.9 to build it locally. It uses vanilla placeholder textures. This does not change the candidate compatibility status or `compilation:false`; platform customer compilation and installable artifact downloads are not available.
 
 A trusted CI fixture uses Gradle 8.9, JDK 21, Fabric Loom 1.7.4, Yarn 1.21.1+build.3 and Fabric Loader 0.16.14 for this candidate. Item and block source are emitted from the same adapter used by the API, built separately, then inspected for entrypoint class and metadata. The first GitHub Actions smoke run passed for both fixtures. In-game behavior and a dedicated isolated customer compilation worker remain untested; CI does not offer customer compilation or promote the registry status.
 
